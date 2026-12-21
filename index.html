@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Helios — Interactive Solar System Observatory</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3CradialGradient id='g' cx='38%25' cy='38%25' r='62%25'%3E%3Cstop offset='0%25' stop-color='%23fff5cc'/%3E%3Cstop offset='45%25' stop-color='%23fbbf24'/%3E%3Cstop offset='100%25' stop-color='%23ea580c'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='16' cy='16' r='13' fill='url(%23g)'/%3E%3C/svg%3E"
+    />
+    <meta
+      name="description"
+      content="Explore our Solar System in real time. Inspect planets, moons, orbits, atmospheres, and true relative sizes in an interactive 2D/perspective observatory."
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <canvas
+      id="solar-canvas"
+      role="img"
+      aria-label="Interactive Solar System simulation showing the Sun, planets, moons, and asteroid belts"
+    ></canvas>
+
+    <!-- Top HUD -->
+    <header class="top-hud">
+      <div class="brand-card glass">
+        <div class="brand-orb" aria-hidden="true"></div>
+        <div class="brand-text">
+          <h1>Helios Observatory</h1>
+          <div class="brand-subtitle">Our Solar System · Interactive Orrery</div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="telemetry-pill glass" aria-live="polite">
+          <div class="telemetry-item">
+            <span class="telemetry-label">Sim Date</span>
+            <span class="telemetry-value" id="sim-date">2026-12-21</span>
+          </div>
+          <div class="telemetry-item">
+            <span class="telemetry-label">Focus</span>
+            <span class="telemetry-value" id="focus-label">Solar System</span>
+          </div>
+          <div class="telemetry-item">
+            <span class="telemetry-label">Zoom</span>
+            <span class="telemetry-value" id="zoom-label">1.00×</span>
+          </div>
+        </div>
+
+        <nav class="mode-switch glass" aria-label="View mode">
+          <button class="mode-btn is-active" data-mode="perspective" type="button">
+            Perspective
+          </button>
+          <button class="mode-btn" data-mode="top" type="button">
+            Top-Down
+          </button>
+          <button class="mode-btn" data-mode="compare" type="button">
+            Scale Compare
+          </button>
+        </nav>
+
+        <button
+          id="shortcuts-btn"
+          class="icon-btn glass"
+          type="button"
+          title="Keyboard shortcuts (?)"
+          aria-label="Show keyboard shortcuts"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="scale-banner" class="scale-banner glass">
+      True relative diameters · Sun shown at left edge (109× wider than Earth) · Click any world to inspect
+    </div>
+
+    <!-- Hover Tooltip -->
+    <div id="planet-tooltip" class="planet-tooltip" role="tooltip" aria-hidden="true">
+      <div class="tooltip-name" id="tooltip-name"></div>
+      <div class="tooltip-meta" id="tooltip-meta"></div>
+    </div>
+
+    <!-- Inspector Drawer -->
+    <aside id="inspector" class="inspector" aria-label="Celestial body inspector" aria-hidden="true">
+      <div class="inspector-header">
+        <div>
+          <span class="inspector-badge" id="insp-type">Planet</span>
+          <h2 class="inspector-title" id="insp-name">Earth</h2>
+          <p class="inspector-tagline" id="insp-tagline"></p>
+        </div>
+        <button id="insp-close" class="inspector-close" type="button" aria-label="Close inspector">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="inspector-tabs" role="tablist" aria-label="Inspector sections">
+        <button class="tab-btn is-active" data-tab="overview" role="tab" aria-selected="true" type="button">
+          Overview
+        </button>
+        <button class="tab-btn" data-tab="data" role="tab" aria-selected="false" type="button">
+          Data
+        </button>
+        <button class="tab-btn" data-tab="moons" role="tab" aria-selected="false" type="button">
+          Moons
+        </button>
+      </div>
+
+      <div class="inspector-body" id="insp-body"></div>
+
+      <div class="inspector-footer">
+        <button class="nav-step-btn" id="prev-body-btn" type="button">← Previous</button>
+        <button class="nav-step-btn" id="next-body-btn" type="button">Next →</button>
+      </div>
+    </aside>
+
+    <!-- Bottom Navigation & Controls -->
+    <footer class="bottom-dock">
+      <nav id="planet-nav" class="planet-nav glass" aria-label="Select celestial body"></nav>
+
+      <div class="controls-bar glass" role="toolbar" aria-label="Simulation controls">
+        <button id="play-pause-btn" class="ctrl-btn is-active" type="button" title="Play / Pause (Space)">
+          <span id="play-icon" aria-hidden="true">❚❚</span>
+          <span id="play-label">Pause</span>
+        </button>
+
+        <div class="ctrl-divider" aria-hidden="true"></div>
+
+        <label class="speed-control" for="speed-slider">
+          <span>Speed</span>
+          <input
+            id="speed-slider"
+            type="range"
+            min="0"
+            max="100"
+            value="42"
+            aria-label="Simulation time speed"
+          />
+          <span class="speed-readout" id="speed-readout">30 d/s</span>
+        </label>
+
+        <div class="ctrl-divider" aria-hidden="true"></div>
+
+        <button id="toggle-orbits-btn" class="ctrl-btn is-active" type="button" title="Toggle orbital paths (O)">
+          Orbits
+        </button>
+        <button id="toggle-labels-btn" class="ctrl-btn is-active" type="button" title="Toggle labels (L)">
+          Labels
+        </button>
+        <button id="toggle-belts-btn" class="ctrl-btn is-active" type="button" title="Toggle asteroid & Kuiper belts">
+          Belts
+        </button>
+
+        <div class="ctrl-divider" aria-hidden="true"></div>
+
+        <button id="reset-cam-btn" class="ctrl-btn" type="button" title="Reset camera view (R)">
+          Reset View
+        </button>
+      </div>
+    </footer>
+
+    <!-- Native Keyboard Shortcuts Dialog -->
+    <dialog id="shortcuts-dialog" class="shortcuts-dialog">
+      <div class="dialog-inner">
+        <div class="dialog-header">
+          <h2>Keyboard & Mouse Controls</h2>
+          <button id="close-shortcuts-btn" class="inspector-close" type="button" aria-label="Close shortcuts dialog">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+        <div class="shortcut-row">
+          <span>Play / Pause simulation</span>
+          <kbd>Space</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span>Select Sun through Pluto</span>
+          <kbd>0</kbd> – <kbd>9</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span>Toggle orbital paths</span>
+          <kbd>O</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span>Toggle planet labels</span>
+          <kbd>L</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span>Reset camera & unfocus</span>
+          <kbd>R</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span>Close inspector panel</span>
+          <kbd>Esc</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span>Pan view / Zoom</span>
+          <span><kbd>Drag</kbd> · <kbd>Scroll</kbd></span>
+        </div>
+      </div>
+    </dialog>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
