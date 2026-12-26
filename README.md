@@ -11,14 +11,3 @@ An interactive, zero-dependency Solar System website built with HTML5 Canvas 2D,
 
 ## Run Locally
 Serve the folder with any static HTTP server (needed for ES modules):
-
-```bash
-python -m http.server 4173
-```
-
-Then open [http://localhost:4173](http://localhost:4173).
-
-## Deploy on GitHub Pages
-1. Push this repository to GitHub.
-2. Open **Settings → Pages**.
-3. Under **Build and deployment**, select **Deploy from a branch** → `main` → `/ (root)` and click **Save**.
